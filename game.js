@@ -778,6 +778,9 @@ clearBtns.forEach(btn => btn.addEventListener('click', () => {
     return;
   }
   resetClearButtons();
+  // Drop an unsaved record too, or init()/pagehide would write it back
+  pendingScore = null;
+  nameEntry.classList.add('hidden');
   storageRemove(HS_KEY);
   storageRemove(HS_BESTS_KEY);
   renderAllScores([], -1);
