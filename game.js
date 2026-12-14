@@ -143,7 +143,9 @@ function softDrop() {
 
 function lockPiece() {
   merge();
+  const linesBefore = lines;
   clearLines();
+  trackCombo(lines > linesBefore);
   spawn();
 }
 
@@ -226,6 +228,7 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  onGameOverScores();
 }
 
 function togglePause() {
@@ -260,6 +263,8 @@ function loop(ts) {
 }
 
 function init() {
+  commitPendingScore(); // save an unsaved high score before the state is reset
+  resetCombo();
   board = createBoard();
   score = 0;
   lines = 0;
@@ -274,11 +279,14 @@ function init() {
   updateHUD();
   overlay.classList.add('hidden');
   hidePauseMenu();
+  hideGameOverScores();
+  startOverlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return; // typing the name
   if (document.activeElement === skinSelect) skinSelect.blur(); // keys belong to the game
   if (paused && !gameOver) { handleMenuKey(e); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') {
@@ -312,6 +320,7 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+window.addEventListener('pagehide', commitPendingScore); // do not lose an unsaved record on reload
 
 // ---- Tema claro/oscuro (oscuro por defecto) ----
 const themeToggle = document.getElementById('theme-toggle');
@@ -567,4 +576,213 @@ setStartLevel(startLevel);
 
 applyTheme('dark');
 
-init();
+// ---- High scores ----
+const HS_KEY = 'tetris.highscores';
+const HS_BESTS_KEY = 'tetris.highscores.bests';
+const HS_NAME_KEY = 'tetris.lastname';
+const HS_MAX = 5;
+const HS_NAME_LEN = 12;
+
+const startOverlay = document.getElementById('start-overlay');
+const startBtn = document.getElementById('start-btn');
+const startScores = document.getElementById('start-scores');
+const gameoverExtra = document.getElementById('gameover-extra');
+const overScores = document.getElementById('over-scores');
+const nameEntry = document.getElementById('name-entry');
+const nameInput = document.getElementById('name-input');
+const saveNameBtn = document.getElementById('save-name-btn');
+const clearBtns = document.querySelectorAll('.clear-scores-btn');
+
+let combo = 0, maxCombo = 0, pendingScore = null, clearTimer = null;
+
+function storageGet(key) {
+  try { return localStorage.getItem(key); } catch (err) { return null; }
+}
+
+function storageSet(key, value) {
+  try { localStorage.setItem(key, value); } catch (err) { /* unavailable or full */ }
+}
+
+function storageRemove(key) {
+  try { localStorage.removeItem(key); } catch (err) { /* unavailable */ }
+}
+
+function cleanName(name) {
+  return String(name ?? '').trim().slice(0, HS_NAME_LEN);
+}
+
+function loadScores() {
+  try {
+    const data = JSON.parse(storageGet(HS_KEY));
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter(e => e && Number.isFinite(e.score))
+      .map(e => ({
+        name: cleanName(e.name) || 'Jugador',
+        score: e.score,
+        lines: Number.isFinite(e.lines) ? e.lines : 0,
+        maxCombo: Number.isFinite(e.maxCombo) ? e.maxCombo : 0,
+        date: typeof e.date === 'string' ? e.date : '',
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, HS_MAX);
+  } catch (err) {
+    return [];
+  }
+}
+
+function loadBests() {
+  try {
+    const b = JSON.parse(storageGet(HS_BESTS_KEY));
+    return {
+      maxCombo: b && Number.isFinite(b.maxCombo) ? b.maxCombo : 0,
+      maxLines: b && Number.isFinite(b.maxLines) ? b.maxLines : 0,
+    };
+  } catch (err) {
+    return { maxCombo: 0, maxLines: 0 };
+  }
+}
+
+function updateBests() {
+  const b = loadBests();
+  b.maxCombo = Math.max(b.maxCombo, maxCombo);
+  b.maxLines = Math.max(b.maxLines, lines);
+  storageSet(HS_BESTS_KEY, JSON.stringify(b));
+}
+
+function qualifies(s) {
+  if (s <= 0) return false;
+  const list = loadScores();
+  return list.length < HS_MAX || s > list[list.length - 1].score;
+}
+
+// Inserts the entry and returns { list, index } (index -1 if it fell off the table)
+function addScore(entry) {
+  const list = loadScores();
+  let i = list.findIndex(e => entry.score > e.score);
+  if (i < 0) i = list.length;
+  list.splice(i, 0, entry);
+  const top = list.slice(0, HS_MAX);
+  storageSet(HS_KEY, JSON.stringify(top));
+  return { list: top, index: i < HS_MAX ? i : -1 };
+}
+
+function resetCombo() {
+  combo = 0;
+  maxCombo = 0;
+}
+
+function trackCombo(cleared) {
+  if (cleared) {
+    combo++;
+    maxCombo = Math.max(maxCombo, combo);
+  } else {
+    combo = 0;
+  }
+}
+
+function makeCell(tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+
+function renderScores(container, list = loadScores(), highlight = -1) {
+  container.textContent = '';
+  const table = document.createElement('table');
+  table.className = 'hs-table';
+  const head = table.createTHead().insertRow();
+  ['#', 'Nombre', 'Puntos', 'Líneas', 'Combo'].forEach(t => head.appendChild(makeCell('th', t)));
+  const body = table.createTBody();
+  if (!list.length) {
+    const row = body.insertRow();
+    const td = makeCell('td', 'Sin récords todavía', 'hs-empty');
+    td.colSpan = 5;
+    row.appendChild(td);
+  }
+  list.forEach((e, i) => {
+    const row = body.insertRow();
+    if (i === highlight) row.className = 'hs-current';
+    row.appendChild(makeCell('td', String(i + 1)));
+    row.appendChild(makeCell('td', e.name, 'hs-name'));
+    row.appendChild(makeCell('td', e.score.toLocaleString()));
+    row.appendChild(makeCell('td', String(e.lines)));
+    row.appendChild(makeCell('td', String(e.maxCombo)));
+  });
+  container.appendChild(table);
+  const bests = loadBests();
+  container.appendChild(makeCell('p', `Mejor combo: ${bests.maxCombo} · Líneas máximas: ${bests.maxLines}`, 'hs-bests'));
+}
+
+function renderAllScores(list, highlight) {
+  renderScores(startScores, list);
+  renderScores(overScores, list, highlight);
+}
+
+function showStartScreen() {
+  renderScores(startScores);
+  startOverlay.classList.remove('hidden');
+}
+
+function hideGameOverScores() {
+  pendingScore = null;
+  nameEntry.classList.add('hidden');
+  gameoverExtra.classList.add('hidden');
+}
+
+function onGameOverScores() {
+  updateBests();
+  gameoverExtra.classList.remove('hidden');
+  renderScores(overScores);
+  if (qualifies(score)) {
+    pendingScore = { score, lines, maxCombo };
+    nameInput.value = cleanName(storageGet(HS_NAME_KEY));
+    nameEntry.classList.remove('hidden');
+    nameInput.focus();
+    nameInput.select();
+  } else {
+    nameEntry.classList.add('hidden');
+  }
+}
+
+function commitPendingScore() {
+  if (!pendingScore) return;
+  const name = cleanName(nameInput.value) || 'Jugador';
+  const entry = { name, score: pendingScore.score, lines: pendingScore.lines, maxCombo: pendingScore.maxCombo, date: new Date().toISOString() };
+  pendingScore = null;
+  storageSet(HS_NAME_KEY, name);
+  const { list, index } = addScore(entry);
+  nameEntry.classList.add('hidden');
+  renderAllScores(list, index);
+}
+
+function resetClearButtons() {
+  clearTimeout(clearTimer);
+  clearBtns.forEach(b => { b.textContent = 'Borrar records'; b.classList.remove('confirm'); });
+}
+
+startBtn.addEventListener('click', () => { startBtn.blur(); init(); });
+saveNameBtn.addEventListener('click', () => { saveNameBtn.blur(); commitPendingScore(); });
+nameInput.addEventListener('keydown', e => {
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); commitPendingScore(); nameInput.blur(); }
+});
+clearBtns.forEach(btn => btn.addEventListener('click', () => {
+  btn.blur();
+  if (!btn.classList.contains('confirm')) {
+    // inline confirmation: second click within 3s wipes the records
+    resetClearButtons();
+    btn.textContent = '¿Seguro? Pulsa otra vez';
+    btn.classList.add('confirm');
+    clearTimer = setTimeout(resetClearButtons, 3000);
+    return;
+  }
+  resetClearButtons();
+  storageRemove(HS_KEY);
+  storageRemove(HS_BESTS_KEY);
+  renderAllScores([], -1);
+}));
+
+// Start screen first: the game begins when the player clicks Jugar
+gameOver = true;
+showStartScreen();
