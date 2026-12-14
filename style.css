@@ -230,7 +230,8 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
+#restart-btn,
+#start-btn {
   margin-top: 8px;
   background: var(--accent);
   color: var(--accent-contrast);
@@ -244,7 +245,8 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+#restart-btn:hover,
+#start-btn:hover {
   background: var(--accent-hover);
 }
 
@@ -356,4 +358,112 @@ kbd {
 .pause-hint {
   font-size: 10px;
   color: var(--muted);
+}
+
+/* ---- High scores ---- */
+#gameover-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+#gameover-extra.hidden,
+.name-entry.hidden {
+  display: none;
+}
+
+.start-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+}
+
+.hs-block {
+  max-width: 100%;
+}
+
+.hs-table {
+  border-collapse: collapse;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.hs-table th {
+  color: var(--label);
+  font-weight: 700;
+  padding: 3px 8px;
+  text-align: right;
+}
+
+.hs-table td {
+  padding: 3px 8px;
+  text-align: right;
+}
+
+.hs-table th:nth-child(2),
+.hs-table td.hs-name {
+  text-align: left;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hs-table .hs-empty {
+  text-align: center;
+  color: var(--muted);
+}
+
+.hs-table tr.hs-current td {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+
+.hs-bests {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.name-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.name-row {
+  display: flex;
+  gap: 6px;
+}
+
+#name-input {
+  width: 130px;
+  padding: 6px 8px;
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+#save-name-btn,
+.clear-scores-btn {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.clear-scores-btn.confirm {
+  border-color: var(--danger);
+  color: var(--danger);
 }

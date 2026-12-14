@@ -64,6 +64,17 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="gameover-extra" class="hidden">
+          <div id="name-entry" class="name-entry hidden">
+            <label for="name-input">Nuevo récord, tu nombre:</label>
+            <div class="name-row">
+              <input id="name-input" type="text" maxlength="12" autocomplete="off" spellcheck="false" />
+              <button id="save-name-btn" type="button">Guardar</button>
+            </div>
+          </div>
+          <div id="over-scores" class="hs-block"></div>
+          <button type="button" class="clear-scores-btn">Borrar records</button>
+        </div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
@@ -90,6 +101,15 @@
           </span>
         </div>
         <p class="pause-hint">El nivel inicial se aplica al reiniciar</p>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay">
+      <div class="overlay-box">
+        <p class="start-title">RÉCORDS</p>
+        <div id="start-scores" class="hs-block"></div>
+        <button type="button" class="clear-scores-btn">Borrar records</button>
+        <button id="start-btn" type="button">Jugar</button>
       </div>
     </div>
   </div>

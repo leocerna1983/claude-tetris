@@ -16,7 +16,7 @@ Vanilla JavaScript Tetris on HTML5 Canvas. No dependencies, no `package.json`, n
 
 Three files: `index.html` (DOM + two canvases), `style.css`, and `game.js`, which holds all logic and is loaded as a classic (non-module) script at the end of `<body>`.
 
-`game.js` keeps all game state in module-level `let` variables (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropInterval`, ...), declared in one line near the top. `init()` resets all of it and is also the restart button handler.
+`game.js` keeps all game state in module-level `let` variables (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropInterval`, ...), declared in one line near the top. `init()` resets all of it and is also the restart button handler. It no longer runs on load: the file ends by setting `gameOver = true` and showing the start overlay (`#start-overlay`), and the **Jugar** button calls `init()`.
 
 - `loop(ts)` is the `requestAnimationFrame` loop. It accumulates elapsed time and drops the piece one row when `dropAccum >= dropInterval`, then calls `draw()`.
 - `board` is a `ROWS x COLS` matrix of `0` or a color index `1-8` into `COLORS`. `PIECES` and `COLORS` are index-aligned.
@@ -27,6 +27,10 @@ Three files: `index.html` (DOM + two canvases), `style.css`, and `game.js`, whic
 - Visuals go through the `SKINS` object (`// ---- Skins ----` section near the end of `game.js`). `drawBlock()` delegates to the active skin (`SKINS[activeSkin].drawBlock(context, px, py, size, color, alpha)`), and each skin has its own `colors` array index-aligned with `PIECES` (so `COLORS` is just the Retro palette). Skins may define `boardBg`/`gridColor`; otherwise the CSS theme values apply. The choice persists in `localStorage` key `tetris.skin`. Skin `drawBlock`s must reset `shadowBlur`/`shadowColor`/`globalAlpha`.
 - Piece shapes store their color index in each filled cell (not `1`), so `merge()` copies shape values straight into `board`. `PIECES[0]`/`COLORS[0]` are placeholders; `randomPiece()` picks `1` to `PIECES.length - 1` (currently `1-8`, where `8` is the hollow 3x3 "nut" piece), so adding a piece to `PIECES` and `COLORS` is enough to make it spawn.
 - Pause and game over stop the loop in two ways: they call `cancelAnimationFrame(animId)`, and `loop()` returns early when `paused || gameOver`. Resuming from pause calls `loop()` directly. Any new stop/resume path must manage `animId` and these flags the same way.
+
+## High scores
+
+The `// ---- High scores ----` section of `game.js` stores the top 5 in `localStorage` (`tetris.highscores`, entries `{ name, score, lines, maxCombo, date }`), all-time bests in `tetris.highscores.bests` and the last name in `tetris.lastname`. The combo counters (`combo`, `maxCombo`) are declared there and updated from `lockPiece()` via `trackCombo()`. `endGame()` calls `onGameOverScores()`; a qualifying score waits in `pendingScore` until saved (Guardar, Enter, Reiniciar/Jugar via `init()`, or `pagehide`). The keydown handler ignores events from `<input>` so typing the name does not reach the game. All storage access is try/catch with empty fallback; names are rendered with `textContent`.
 
 ## Gotchas
 
