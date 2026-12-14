@@ -276,6 +276,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (document.activeElement === skinSelect) skinSelect.blur(); // keys belong to the game
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -366,7 +367,6 @@ const SKINS = {
     colors: [null, '#00f0ff', '#fff200', '#d400ff', '#39ff14', '#ff2a55', '#3d7bff', '#ff8c00', '#e0e0ff'],
     drawBlock(context, px, py, size, color, alpha) {
       context.save();
-      context.globalAlpha = alpha;
       context.shadowColor = color;
       context.shadowBlur = alpha < 1 ? 4 : 12;
       context.fillStyle = color;
@@ -377,10 +377,6 @@ const SKINS = {
       context.lineWidth = 2;
       context.strokeRect(px + 3, py + 3, size - 6, size - 6);
       context.restore();
-      // restore() already resets glow/alpha; keep explicit reset as a safeguard
-      context.shadowBlur = 0;
-      context.shadowColor = 'transparent';
-      context.globalAlpha = 1;
     },
   },
   pastel: {
@@ -409,12 +405,12 @@ const SKINS = {
     label: 'Pixel art',
     colors: [null, '#29b6f6', '#fbc02d', '#8e44ad', '#43a047', '#e53935', '#3949ab', '#fb8c00', '#78909c'],
     drawBlock(context, px, py, size, color, alpha) {
-      const cell = 5;
       context.globalAlpha = alpha;
       context.fillStyle = color;
       context.fillRect(px + 1, py + 1, size - 2, size - 2);
       // checkerboard texture of cell x cell pixels
-      const n = Math.floor((size - 2) / cell);
+      const n = Math.round((size - 2) / 5);
+      const cell = (size - 2) / n;
       for (let i = 0; i < n; i++) {
         for (let j = 0; j < n; j++) {
           context.fillStyle = (i + j) % 2 ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.14)';
