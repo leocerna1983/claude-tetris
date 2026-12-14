@@ -108,10 +108,14 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = speedFor(level);
     updateHUD();
   }
+}
+
+function speedFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
 }
 
 function ghostY() {
@@ -232,9 +236,7 @@ function togglePause() {
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showPauseMenu();
   }
 }
 
@@ -261,24 +263,32 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = speedFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  hidePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
   if (document.activeElement === skinSelect) skinSelect.blur(); // keys belong to the game
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (paused && !gameOver) { handleMenuKey(e); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (gameOver) return;
+  // After resuming, ignore held keys until a fresh keydown arrives
+  if (e.repeat && ignoreRepeat) return;
+  ignoreRepeat = false;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -462,6 +472,98 @@ skinSelect.addEventListener('change', () => {
 
 activeSkin = loadSkin();
 skinSelect.value = activeSkin;
+
+// ---- Pause menu ----
+const pauseMenu = document.getElementById('pause-menu');
+const menuItems = [...pauseMenu.querySelectorAll('[data-menu-item]')];
+const controlsList = document.getElementById('pause-controls');
+const controlsBtn = document.getElementById('pause-controls-btn');
+const levelSelector = document.getElementById('start-level');
+const levelValueEl = document.getElementById('start-level-value');
+const MAX_START_LEVEL = 10;
+let ignoreRepeat = false;
+let startLevel = 1;
+
+try {
+  const saved = parseInt(localStorage.getItem('tetris.startLevel'), 10);
+  if (saved >= 1 && saved <= MAX_START_LEVEL) startLevel = saved;
+} catch (err) { /* localStorage unavailable */ }
+
+function setStartLevel(n) {
+  startLevel = Math.min(MAX_START_LEVEL, Math.max(1, n));
+  levelValueEl.textContent = startLevel;
+  levelSelector.setAttribute('aria-valuenow', String(startLevel));
+  try { localStorage.setItem('tetris.startLevel', String(startLevel)); } catch (err) { /* ignore */ }
+}
+
+function showPauseMenu() {
+  controlsList.classList.add('hidden');
+  controlsBtn.setAttribute('aria-expanded', 'false');
+  levelValueEl.textContent = startLevel;
+  pauseMenu.classList.remove('hidden');
+  menuItems[0].focus();
+}
+
+function hidePauseMenu() {
+  pauseMenu.classList.add('hidden');
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+}
+
+function resumeGame() {
+  if (!paused || gameOver) return;
+  ignoreRepeat = true;
+  hidePauseMenu();
+  togglePause();
+}
+
+function handleMenuKey(e) {
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    e.preventDefault();
+    if (!e.repeat) resumeGame();
+    return;
+  }
+  const i = menuItems.findIndex(el => el.contains(document.activeElement));
+  if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') { e.preventDefault(); return; }
+  switch (e.code) {
+    case 'ArrowDown':
+      e.preventDefault();
+      menuItems[(i + 1) % menuItems.length].focus();
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      menuItems[(i - 1 + menuItems.length) % menuItems.length].focus();
+      break;
+    case 'ArrowLeft':
+    case 'ArrowRight':
+      if (i === menuItems.indexOf(levelSelector)) {
+        e.preventDefault();
+        setStartLevel(startLevel + (e.code === 'ArrowRight' ? 1 : -1));
+      }
+      break;
+    case 'Tab':
+      // Keep focus inside the menu
+      e.preventDefault();
+      menuItems[(i + (e.shiftKey ? -1 : 1) + menuItems.length) % menuItems.length].focus();
+      break;
+    case 'Enter':
+    case 'Space':
+      if (i === -1) { e.preventDefault(); menuItems[0].focus(); }
+      break;
+  }
+}
+
+document.getElementById('pause-resume-btn').addEventListener('click', resumeGame);
+document.getElementById('pause-restart-btn').addEventListener('click', () => {
+  ignoreRepeat = true;
+  init();
+});
+controlsBtn.addEventListener('click', () => {
+  const open = controlsList.classList.toggle('hidden') === false;
+  controlsBtn.setAttribute('aria-expanded', String(open));
+});
+document.getElementById('start-level-dec').addEventListener('click', () => setStartLevel(startLevel - 1));
+document.getElementById('start-level-inc').addEventListener('click', () => setStartLevel(startLevel + 1));
+setStartLevel(startLevel);
 
 applyTheme('dark');
 
