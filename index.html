@@ -37,16 +37,6 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
-        <div class="panel-section">
-          <label class="label" for="skin-select">SKIN</label>
-          <select id="skin-select" class="skin-select">
-            <option value="retro">Retro</option>
-            <option value="neon">Neon</option>
-            <option value="pastel">Pastel</option>
-            <option value="pixel">Pixel art</option>
-          </select>
-        </div>
-
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
@@ -54,7 +44,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+            <li><kbd>P</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -64,52 +54,7 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <div id="gameover-extra" class="hidden">
-          <div id="name-entry" class="name-entry hidden">
-            <label for="name-input">Nuevo récord, tu nombre:</label>
-            <div class="name-row">
-              <input id="name-input" type="text" maxlength="12" autocomplete="off" spellcheck="false" />
-              <button id="save-name-btn" type="button">Guardar</button>
-            </div>
-          </div>
-          <div id="over-scores" class="hs-block"></div>
-          <button type="button" class="clear-scores-btn">Borrar records</button>
-        </div>
         <button id="restart-btn">Reiniciar</button>
-      </div>
-    </div>
-
-    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Menú de pausa">
-      <div class="overlay-box pause-box">
-        <p class="pause-title">PAUSA</p>
-        <button type="button" id="pause-resume-btn" class="menu-btn" data-menu-item>Reanudar</button>
-        <button type="button" id="pause-restart-btn" class="menu-btn" data-menu-item>Reiniciar</button>
-        <button type="button" id="pause-controls-btn" class="menu-btn" data-menu-item aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
-        <ul id="pause-controls" class="pause-controls hidden">
-          <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-          <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
-          <li><kbd>↓</kbd> bajar</li>
-          <li><kbd>Space</kbd> caída</li>
-          <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
-        </ul>
-        <div id="start-level" class="menu-btn level-row" role="group" tabindex="0" data-menu-item aria-label="Nivel inicial (usa izquierda y derecha)">
-          <span>Nivel inicial</span>
-          <span class="level-stepper">
-            <button type="button" id="start-level-dec" tabindex="-1" aria-label="Bajar nivel inicial">&minus;</button>
-            <span id="start-level-value">1</span>
-            <button type="button" id="start-level-inc" tabindex="-1" aria-label="Subir nivel inicial">+</button>
-          </span>
-        </div>
-        <p class="pause-hint">El nivel inicial se aplica al reiniciar</p>
-      </div>
-    </div>
-
-    <div id="start-overlay" class="overlay">
-      <div class="overlay-box">
-        <p class="start-title">RÉCORDS</p>
-        <div id="start-scores" class="hs-block"></div>
-        <button type="button" class="clear-scores-btn">Borrar records</button>
-        <button id="start-btn" type="button">Jugar</button>
       </div>
     </div>
   </div>
